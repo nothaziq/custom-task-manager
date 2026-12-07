@@ -10,7 +10,9 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
 add_executable(custom-task-manager
     src/main.cpp
+    src/MainWindow.cpp
     src/ProcessManager.cpp
+    include/MainWindow.h
 )
 
 target_include_directories(custom-task-manager PRIVATE include)
