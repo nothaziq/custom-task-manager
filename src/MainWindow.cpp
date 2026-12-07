@@ -21,7 +21,7 @@ QTableWidgetItem *makeItem(const QString &text, bool alignRight)
 }
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent), table(new QTableWidget(this))
+    : QMainWindow(parent), table(new QTableWidget(this)), timer(new QTimer(this))
 {
     setWindowTitle("Custom Task Manager");
     resize(900, 600);
@@ -40,7 +40,8 @@ MainWindow::MainWindow(QWidget *parent)
     setCentralWidget(table);
 
     manager.listProcesses();
-    QTimer::singleShot(1000, this, &MainWindow::refresh);
+    connect(timer, &QTimer::timeout, this, &MainWindow::refresh);
+    timer->start(1500);
 }
 
 void MainWindow::refresh()
