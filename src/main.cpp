@@ -1,22 +1,31 @@
 #include <QApplication>
 #include <QMainWindow>
 
+#include <algorithm>
+#include <chrono>
+#include <iomanip>
 #include <iostream>
+#include <thread>
 
 #include "ProcessManager.h"
 
 int main(int argc, char *argv[])
 {
     ProcessManager manager;
-    const auto processes = manager.listProcesses();
+    manager.listProcesses();
+    std::this_thread::sleep_for(std::chrono::seconds(2));
+    auto processes = manager.listProcesses();
 
-    std::cout << "Found " << processes.size() << " processes" << std::endl;
-    const std::size_t start = processes.size() > 10 ? processes.size() - 10 : 0;
-    for (std::size_t i = start; i < processes.size(); ++i) {
+    std::sort(processes.begin(), processes.end(),
+              [](const ProcessInfo &a, const ProcessInfo &b) { return a.cpuPercent > b.cpuPercent; });
+
+    std::cout << "Found " << processes.size() << " processes. Top 10 by CPU:" << std::endl;
+    std::cout << std::fixed << std::setprecision(1);
+    for (std::size_t i = 0; i < processes.size() && i < 10; ++i) {
         std::cout << processes[i].pid << "  "
                   << processes[i].name << "  "
+                  << processes[i].cpuPercent << "%  "
                   << processes[i].memoryKb << " kB  "
-                  << processes[i].state << "  "
                   << processes[i].stateText << std::endl;
     }
 
