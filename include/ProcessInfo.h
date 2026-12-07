@@ -8,4 +8,5 @@ struct ProcessInfo {
     long memoryKb = 0;
     char state = '?';
     std::string stateText = "Unknown";
+    double cpuPercent = 0.0;
 };
