@@ -15,7 +15,9 @@ int main(int argc, char *argv[])
     for (std::size_t i = start; i < processes.size(); ++i) {
         std::cout << processes[i].pid << "  "
                   << processes[i].name << "  "
-                  << processes[i].memoryKb << " kB" << std::endl;
+                  << processes[i].memoryKb << " kB  "
+                  << processes[i].state << "  "
+                  << processes[i].stateText << std::endl;
     }
 
     QApplication app(argc, argv);

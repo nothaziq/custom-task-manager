@@ -48,6 +48,38 @@ long readMemoryKb(int pid)
     return 0;
 }
 
+char readState(int pid)
+{
+    std::ifstream file("/proc/" + std::to_string(pid) + "/stat");
+    if (!file) {
+        return '?';
+    }
+
+    std::string line;
+    std::getline(file, line);
+
+    const std::size_t closeParen = line.rfind(')');
+    if (closeParen == std::string::npos || closeParen + 2 >= line.size()) {
+        return '?';
+    }
+    return line[closeParen + 2];
+}
+
+std::string stateToText(char state)
+{
+    switch (state) {
+    case 'R': return "Running";
+    case 'S': return "Sleeping";
+    case 'D': return "Waiting (disk)";
+    case 'T': return "Stopped";
+    case 't': return "Tracing stop";
+    case 'Z': return "Zombie";
+    case 'X': return "Dead";
+    case 'I': return "Idle";
+    default:  return "Unknown";
+    }
+}
+
 }
 
 std::vector<ProcessInfo> ProcessManager::listProcesses() const
@@ -67,6 +99,8 @@ std::vector<ProcessInfo> ProcessManager::listProcesses() const
             continue;
         }
         info.memoryKb = readMemoryKb(info.pid);
+        info.state = readState(info.pid);
+        info.stateText = stateToText(info.state);
         processes.push_back(info);
     }
 
