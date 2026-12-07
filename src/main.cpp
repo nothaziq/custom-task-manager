@@ -11,8 +11,11 @@ int main(int argc, char *argv[])
     const auto processes = manager.listProcesses();
 
     std::cout << "Found " << processes.size() << " processes" << std::endl;
-    for (std::size_t i = 0; i < processes.size() && i < 15; ++i) {
-        std::cout << processes[i].pid << "  " << processes[i].name << std::endl;
+    const std::size_t start = processes.size() > 10 ? processes.size() - 10 : 0;
+    for (std::size_t i = start; i < processes.size(); ++i) {
+        std::cout << processes[i].pid << "  "
+                  << processes[i].name << "  "
+                  << processes[i].memoryKb << " kB" << std::endl;
     }
 
     QApplication app(argc, argv);
