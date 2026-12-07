@@ -1,12 +1,15 @@
 #include "MainWindow.h"
 
 #include <QHeaderView>
+#include <QLineEdit>
 #include <QScrollBar>
 #include <QString>
 #include <QStringList>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QTimer>
+#include <QVBoxLayout>
+#include <QWidget>
 
 namespace {
 
@@ -28,10 +31,16 @@ public:
 }
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent), table(new QTableWidget(this)), timer(new QTimer(this))
+    : QMainWindow(parent),
+      searchBox(new QLineEdit(this)),
+      table(new QTableWidget(this)),
+      timer(new QTimer(this))
 {
     setWindowTitle("Custom Task Manager");
     resize(900, 600);
+
+    searchBox->setPlaceholderText("Search by name or PID...");
+    searchBox->setClearButtonEnabled(true);
 
     table->setColumnCount(5);
     table->setHorizontalHeaderLabels(
@@ -44,10 +53,17 @@ MainWindow::MainWindow(QWidget *parent)
     table->setColumnWidth(1, 280);
     table->setColumnWidth(2, 90);
     table->setColumnWidth(3, 120);
-    setCentralWidget(table);
+
+    auto *central = new QWidget(this);
+    auto *layout = new QVBoxLayout(central);
+    layout->addWidget(searchBox);
+    layout->addWidget(table);
+    setCentralWidget(central);
 
     table->setSortingEnabled(true);
     table->sortByColumn(2, Qt::DescendingOrder);
+
+    connect(searchBox, &QLineEdit::textChanged, this, &MainWindow::applyFilter);
 
     manager.listProcesses();
     connect(timer, &QTimer::timeout, this, &MainWindow::refresh);
@@ -76,5 +92,21 @@ void MainWindow::refresh()
     }
 
     table->setSortingEnabled(true);
+    applyFilter();
     table->verticalScrollBar()->setValue(scrollPosition);
+}
+
+void MainWindow::applyFilter()
+{
+    const QString text = searchBox->text().trimmed();
+
+    for (int row = 0; row < table->rowCount(); ++row) {
+        const QString pid = table->item(row, 0)->text();
+        const QString name = table->item(row, 1)->text();
+
+        const bool matches = text.isEmpty() ||
+                             pid.contains(text) ||
+                             name.contains(text, Qt::CaseInsensitive);
+        table->setRowHidden(row, !matches);
+    }
 }
