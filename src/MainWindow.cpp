@@ -7,9 +7,12 @@
 #include <cerrno>
 #include <cstring>
 
+#include <QHBoxLayout>
 #include <QHeaderView>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QStatusBar>
@@ -38,17 +41,33 @@ public:
     }
 };
 
+QProgressBar *makeBar(QWidget *parent)
+{
+    auto *bar = new QProgressBar(parent);
+    bar->setRange(0, 100);
+    bar->setValue(0);
+    bar->setMinimumWidth(180);
+    return bar;
+}
+
 }
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
+      cpuBar(makeBar(this)),
+      ramBar(makeBar(this)),
+      countLabel(new QLabel("0 processes", this)),
       searchBox(new QLineEdit(this)),
       table(new QTableWidget(this)),
       killButton(new QPushButton("Kill Process", this)),
       timer(new QTimer(this))
 {
     setWindowTitle("Custom Task Manager");
-    resize(900, 600);
+    resize(1000, 650);
+
+    killButton->setObjectName("killButton");
+    cpuBar->setFormat("0.0%");
+    ramBar->setFormat("0 / 0 GB");
 
     searchBox->setPlaceholderText("Search by name or PID...");
     searchBox->setClearButtonEnabled(true);
@@ -62,12 +81,22 @@ MainWindow::MainWindow(QWidget *parent)
     table->verticalHeader()->setVisible(false);
     table->horizontalHeader()->setStretchLastSection(true);
     table->setColumnWidth(0, 80);
-    table->setColumnWidth(1, 280);
+    table->setColumnWidth(1, 300);
     table->setColumnWidth(2, 90);
     table->setColumnWidth(3, 120);
 
+    auto *summary = new QHBoxLayout();
+    summary->addWidget(new QLabel("CPU", this));
+    summary->addWidget(cpuBar);
+    summary->addSpacing(16);
+    summary->addWidget(new QLabel("RAM", this));
+    summary->addWidget(ramBar);
+    summary->addStretch();
+    summary->addWidget(countLabel);
+
     auto *central = new QWidget(this);
     auto *layout = new QVBoxLayout(central);
+    layout->addLayout(summary);
     layout->addWidget(searchBox);
     layout->addWidget(table);
     layout->addWidget(killButton);
@@ -80,6 +109,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(killButton, &QPushButton::clicked, this, &MainWindow::killSelected);
 
     manager.listProcesses();
+    stats.read();
     connect(timer, &QTimer::timeout, this, &MainWindow::refresh);
     timer->start(1500);
 }
@@ -118,6 +148,25 @@ void MainWindow::refresh()
         selectPid(selectedPid);
     }
     table->verticalScrollBar()->setValue(scrollPosition);
+
+    updateSummary(static_cast<int>(processes.size()));
+}
+
+void MainWindow::updateSummary(int processCount)
+{
+    const SystemSnapshot s = stats.read();
+
+    cpuBar->setValue(static_cast<int>(s.cpuPercent + 0.5));
+    cpuBar->setFormat(QString::number(s.cpuPercent, 'f', 1) + "%");
+
+    const double usedGb = s.memUsedKb / 1024.0 / 1024.0;
+    const double totalGb = s.memTotalKb / 1024.0 / 1024.0;
+    const int ramPercent = s.memTotalKb > 0
+        ? static_cast<int>(100.0 * s.memUsedKb / s.memTotalKb + 0.5) : 0;
+    ramBar->setValue(ramPercent);
+    ramBar->setFormat(QString("%1 / %2 GB").arg(usedGb, 0, 'f', 1).arg(totalGb, 0, 'f', 1));
+
+    countLabel->setText(QString("%1 processes").arg(processCount));
 }
 
 void MainWindow::applyFilter()

@@ -3,8 +3,11 @@
 #include <QMainWindow>
 
 #include "ProcessManager.h"
+#include "SystemStats.h"
 
+class QLabel;
 class QLineEdit;
+class QProgressBar;
 class QPushButton;
 class QTableWidget;
 class QTimer;
@@ -23,10 +26,15 @@ private slots:
 private:
     int selectedRow() const;
     void selectPid(int pid);
+    void updateSummary(int processCount);
 
+    QProgressBar *cpuBar;
+    QProgressBar *ramBar;
+    QLabel *countLabel;
     QLineEdit *searchBox;
     QTableWidget *table;
     QPushButton *killButton;
     QTimer *timer;
     ProcessManager manager;
+    SystemStats stats;
 };
