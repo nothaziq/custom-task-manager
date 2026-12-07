@@ -4,6 +4,7 @@
 
 #include "ProcessManager.h"
 
+class QLineEdit;
 class QTableWidget;
 class QTimer;
 
@@ -15,8 +16,10 @@ public:
 
 private slots:
     void refresh();
+    void applyFilter();
 
 private:
+    QLineEdit *searchBox;
     QTableWidget *table;
     QTimer *timer;
     ProcessManager manager;
