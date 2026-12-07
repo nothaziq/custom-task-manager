@@ -4,6 +4,7 @@
 #include <cctype>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <system_error>
 
@@ -28,6 +29,57 @@ bool readName(int pid, std::string &name)
     return !name.empty();
 }
 
+long readMemoryKb(int pid)
+{
+    std::ifstream file("/proc/" + std::to_string(pid) + "/status");
+    if (!file) {
+        return 0;
+    }
+
+    std::string line;
+    while (std::getline(file, line)) {
+        if (line.rfind("VmRSS:", 0) == 0) {
+            std::istringstream stream(line.substr(6));
+            long kb = 0;
+            stream >> kb;
+            return kb;
+        }
+    }
+    return 0;
+}
+
+char readState(int pid)
+{
+    std::ifstream file("/proc/" + std::to_string(pid) + "/stat");
+    if (!file) {
+        return '?';
+    }
+
+    std::string line;
+    std::getline(file, line);
+
+    const std::size_t closeParen = line.rfind(')');
+    if (closeParen == std::string::npos || closeParen + 2 >= line.size()) {
+        return '?';
+    }
+    return line[closeParen + 2];
+}
+
+std::string stateToText(char state)
+{
+    switch (state) {
+    case 'R': return "Running";
+    case 'S': return "Sleeping";
+    case 'D': return "Waiting (disk)";
+    case 'T': return "Stopped";
+    case 't': return "Tracing stop";
+    case 'Z': return "Zombie";
+    case 'X': return "Dead";
+    case 'I': return "Idle";
+    default:  return "Unknown";
+    }
+}
+
 }
 
 std::vector<ProcessInfo> ProcessManager::listProcesses() const
@@ -46,6 +98,9 @@ std::vector<ProcessInfo> ProcessManager::listProcesses() const
         if (!readName(info.pid, info.name)) {
             continue;
         }
+        info.memoryKb = readMemoryKb(info.pid);
+        info.state = readState(info.pid);
+        info.stateText = stateToText(info.state);
         processes.push_back(info);
     }
 
