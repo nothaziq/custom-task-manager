@@ -5,6 +5,7 @@
 #include "ProcessManager.h"
 
 class QTableWidget;
+class QTimer;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -17,5 +18,6 @@ private slots:
 
 private:
     QTableWidget *table;
+    QTimer *timer;
     ProcessManager manager;
 };
