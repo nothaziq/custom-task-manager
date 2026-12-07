@@ -4,6 +4,7 @@
 #include <cctype>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <system_error>
 
@@ -28,6 +29,25 @@ bool readName(int pid, std::string &name)
     return !name.empty();
 }
 
+long readMemoryKb(int pid)
+{
+    std::ifstream file("/proc/" + std::to_string(pid) + "/status");
+    if (!file) {
+        return 0;
+    }
+
+    std::string line;
+    while (std::getline(file, line)) {
+        if (line.rfind("VmRSS:", 0) == 0) {
+            std::istringstream stream(line.substr(6));
+            long kb = 0;
+            stream >> kb;
+            return kb;
+        }
+    }
+    return 0;
+}
+
 }
 
 std::vector<ProcessInfo> ProcessManager::listProcesses() const
@@ -46,6 +66,7 @@ std::vector<ProcessInfo> ProcessManager::listProcesses() const
         if (!readName(info.pid, info.name)) {
             continue;
         }
+        info.memoryKb = readMemoryKb(info.pid);
         processes.push_back(info);
     }
 
